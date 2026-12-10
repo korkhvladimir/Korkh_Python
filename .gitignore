@@ -6,12 +6,12 @@ env/
 # Кэш Python
 __pycache__/
 *.py[cod]
-*$py.class
+*.class
 
-# Данные 
-*.txt
-*.csv
-!requirements.txt
+# Сгенерированные данные (большие файлы)
+measurements_10m.txt
+measurements_100m.txt
+measurements_1b.txt
 
 # Системные файлы
 .DS_Store
