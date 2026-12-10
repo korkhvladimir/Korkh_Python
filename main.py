@@ -2,10 +2,17 @@ import os
 import sys
 from multiprocessing import Pool, cpu_count
 
+
 BLOCK_SIZE = 8 * 1024 * 1024 
 MIN_PARALLEL_SIZE = 4 * 1024 * 1024 
 
 # Станция -> [min, max, sum, count] 
+
+BLOCK_SIZE = 8 * 1024 * 1024  # размер читаемого блока (8 МБ)
+MIN_PARALLEL_SIZE = 4 * 1024 * 1024  # файлы меньше 4 МБ читаем в 1 поток
+
+# Станция -> [min, max, sum, count] (значения храним в десятых долях)
+
 Stats = dict[bytes, list[int]]
 
 def process_chunk(args: tuple[str, int, int]) -> Stats:
