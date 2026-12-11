@@ -6,17 +6,15 @@ from multiprocessing import Pool, cpu_count
 BLOCK_SIZE = 8 * 1024 * 1024 
 MIN_PARALLEL_SIZE = 4 * 1024 * 1024 
 
-# Станция -> [min, max, sum, count] 
 
-BLOCK_SIZE = 8 * 1024 * 1024  # размер читаемого блока (8 МБ)
-MIN_PARALLEL_SIZE = 4 * 1024 * 1024  # файлы меньше 4 МБ читаем в 1 поток
+BLOCK_SIZE = 8 * 1024 * 1024 
+MIN_PARALLEL_SIZE = 4 * 1024 * 1024  
 
-# Станция -> [min, max, sum, count] (значения храним в десятых долях)
 
 Stats = dict[bytes, list[int]]
 
 def process_chunk(args: tuple[str, int, int]) -> Stats:
-    """Обрабатывает участок файла [start, end), начинающийся с начала строки."""
+ 
     path, start, end = args
     stats: Stats = {}
 
@@ -24,12 +22,12 @@ def process_chunk(args: tuple[str, int, int]) -> Stats:
         for line in lines:
             if not line:
                 continue
-            # Разделяем по ';' (название станции ; температура)
+          
             name, sep, temp = line.partition(b';')
             if not sep:
                 continue
             
-            # Преобразуем '12.3' -> 123 (целое число десятых)
+            
             value = int(temp.replace(b'.', b''))
             
             entry = stats.get(name)
@@ -61,12 +59,12 @@ def process_chunk(args: tuple[str, int, int]) -> Stats:
 
 
 def split_file(path: str, size: int, parts: int) -> list[tuple[str, int, int]]:
-    """Делит файл на участки, границы которых совпадают с началом строк."""
+  
     offsets = [0]
     with open(path, "rb") as f:
         for i in range(1, parts):
             f.seek(size * i // parts)
-            f.readline()  # Дочитываем текущую строку до конца
+            f.readline()  
             offsets.append(min(f.tell(), size))
     offsets.append(size)
     
@@ -90,14 +88,14 @@ def merge(total: Stats, part: Stats) -> None:
 
 
 def format_tenths(value: int) -> str:
-    """Целое число десятых (123) -> строка с одним знаком после точки (12.3)."""
+   
     sign = "-" if value < 0 else ""
     value = abs(value)
     return f"{sign}{value // 10}.{value % 10}"
 
 
 def mean_tenths(total: int, count: int) -> int:
-    """Округление (floor(total / count + 0.5)) без плавающей арифметики."""
+   
     return (2 * total + count) // (2 * count)
 
 
@@ -109,7 +107,7 @@ def solve(path: str) -> str:
     if size < MIN_PARALLEL_SIZE or workers == 1:
         total = process_chunk((path, 0, size))
     else:
-        # Делим файл на куски, чтобы загрузить все ядра процессора
+       
         chunks = split_file(path, size, workers * 4)
         with Pool(workers) as pool:
             for part in pool.imap_unordered(process_chunk, chunks):

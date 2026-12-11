@@ -1,19 +1,23 @@
-# Виртуальное окружение
+
 .venv/
 venv/
 env/
 
-# Кэш Python
 __pycache__/
 *.py[cod]
 *.class
 
-# Сгенерированные данные (большие файлы)
+
+measurements_1m.txt
 measurements_10m.txt
 measurements_100m.txt
 measurements_1b.txt
 
-# Системные файлы
+
+out.txt
+out_*.txt
+
+
 .DS_Store
 Thumbs.db
 .idea/
