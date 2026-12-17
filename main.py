@@ -19,13 +19,11 @@ def process_chunk(args: tuple[str, int, int]) -> Stats:
         for line in lines:
             if not line:
                 continue
-            idx = line.find(b';')
-            if idx == -1:
+            name, sep, temp = line.partition(b';')
+            if not sep:
                 continue
-            name = line[:idx]
-            temp = line[idx + 1:]
 
-            value = parse_temp(temp)
+            value = int(temp.replace(b'.', b''))
 
             entry = stats.get(name)
             if entry is None:
@@ -95,15 +93,6 @@ def solve(path: str) -> str:
         lines.append(f"{name};{named[name]!r}")
     return "\n".join(lines) + "\n" if lines else ""
 
-def parse_temp(temp: bytes) -> int:
-    neg = temp[0] == 45  # '-'
-    start = 1 if neg else 0
-    whole = 0
-    for i in range(start, len(temp) - 2):
-        whole = whole * 10 + (temp[i] - 48)
-    frac = temp[-1] - 48
-    val = whole * 10 + frac
-    return -val if neg else val
 
 def main() -> int:
     if len(sys.argv) != 2:
