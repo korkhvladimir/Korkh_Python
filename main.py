@@ -2,19 +2,16 @@ import os
 import sys
 from multiprocessing import Pool, cpu_count
 
+from stats import StationStats
 
-BLOCK_SIZE = 8 * 1024 * 1024 
-MIN_PARALLEL_SIZE = 4 * 1024 * 1024 
+BLOCK_SIZE = 8 * 1024 * 1024
+MIN_PARALLEL_SIZE = 4 * 1024 * 1024
 
+Stats = dict[bytes, StationStats]
 
-BLOCK_SIZE = 8 * 1024 * 1024 
-MIN_PARALLEL_SIZE = 4 * 1024 * 1024  
-
-
-Stats = dict[bytes, list[int]]
 
 def process_chunk(args: tuple[str, int, int]) -> Stats:
- 
+    """Обрабатывает участок файла [start, end), начинающийся с начала строки."""
     path, start, end = args
     stats: Stats = {}
 
@@ -22,24 +19,17 @@ def process_chunk(args: tuple[str, int, int]) -> Stats:
         for line in lines:
             if not line:
                 continue
-          
             name, sep, temp = line.partition(b';')
             if not sep:
                 continue
-            
-            
+
             value = int(temp.replace(b'.', b''))
-            
+
             entry = stats.get(name)
             if entry is None:
-                stats[name] = [value, value, value, 1]
+                stats[name] = StationStats(value)
             else:
-                if value < entry[0]:
-                    entry[0] = value
-                if value > entry[1]:
-                    entry[1] = value
-                entry[2] += value
-                entry[3] += 1
+                entry.update(value)
 
     with open(path, "rb") as f:
         f.seek(start)
@@ -59,15 +49,15 @@ def process_chunk(args: tuple[str, int, int]) -> Stats:
 
 
 def split_file(path: str, size: int, parts: int) -> list[tuple[str, int, int]]:
-  
+    """Делит файл на участки, границы которых совпадают с началом строк."""
     offsets = [0]
     with open(path, "rb") as f:
         for i in range(1, parts):
             f.seek(size * i // parts)
-            f.readline()  
+            f.readline()
             offsets.append(min(f.tell(), size))
     offsets.append(size)
-    
+
     return [
         (path, offsets[i], offsets[i + 1])
         for i in range(parts)
@@ -81,22 +71,7 @@ def merge(total: Stats, part: Stats) -> None:
         if t is None:
             total[name] = p
         else:
-            t[0] = min(t[0], p[0])
-            t[1] = max(t[1], p[1])
-            t[2] += p[2]
-            t[3] += p[3]
-
-
-def format_tenths(value: int) -> str:
-   
-    sign = "-" if value < 0 else ""
-    value = abs(value)
-    return f"{sign}{value // 10}.{value % 10}"
-
-
-def mean_tenths(total: int, count: int) -> int:
-   
-    return (2 * total + count) // (2 * count)
+            t.merge(p)
 
 
 def solve(path: str) -> str:
@@ -107,7 +82,6 @@ def solve(path: str) -> str:
     if size < MIN_PARALLEL_SIZE or workers == 1:
         total = process_chunk((path, 0, size))
     else:
-       
         chunks = split_file(path, size, workers * 4)
         with Pool(workers) as pool:
             for part in pool.imap_unordered(process_chunk, chunks):
@@ -116,11 +90,7 @@ def solve(path: str) -> str:
     named = {name.decode("utf-8"): s for name, s in total.items()}
     lines = []
     for name in sorted(named):
-        lo, hi, acc, cnt = named[name]
-        lines.append(
-            f"{name};{format_tenths(lo)};"
-            f"{format_tenths(mean_tenths(acc, cnt))};{format_tenths(hi)}"
-        )
+        lines.append(f"{name};{named[name]!r}")
     return "\n".join(lines) + "\n" if lines else ""
 
 
@@ -128,18 +98,18 @@ def main() -> int:
     if len(sys.argv) != 2:
         print("Использование: python main.py <путь к файлу>", file=sys.stderr)
         return 2
-    
+
     path = sys.argv[1]
     if not os.path.isfile(path):
         print(f"Ошибка: файл не найден: {path}", file=sys.stderr)
         return 1
-    
+
     try:
         result = solve(path)
     except (OSError, ValueError) as e:
         print(f"Ошибка при обработке файла: {e}", file=sys.stderr)
         return 1
-        
+
     sys.stdout.buffer.write(result.encode("utf-8"))
     sys.stdout.buffer.flush()
     return 0
