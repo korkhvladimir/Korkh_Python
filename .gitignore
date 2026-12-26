@@ -22,3 +22,5 @@ out_*.txt
 Thumbs.db
 .idea/
 .vscode/
+data/measurements_100k.txt
+data/measurements_100k.out
