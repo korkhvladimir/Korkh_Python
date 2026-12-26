@@ -1,130 +1,111 @@
-import os
 import sys
-from multiprocessing import Pool, cpu_count
-
-from stats import StationStats
-
-BLOCK_SIZE = 8 * 1024 * 1024
-MIN_PARALLEL_SIZE = 4 * 1024 * 1024
-
-Stats = dict[bytes, StationStats]
+from decimal import Decimal, ROUND_HALF_UP
+from typing import Dict, Tuple
 
 
-def process_chunk(args: tuple[str, int, int]) -> Stats:
-    """Обрабатывает участок файла [start, end), начинающийся с начала строки."""
-    path, start, end = args
-    stats: Stats = {}
-
-    def handle(lines: list[bytes]) -> None:
-        for line in lines:
-            if not line:
-                continue
-            idx = line.find(b';')
-            if idx == -1:
-                continue
-            name = line[:idx]
-            temp = line[idx + 1:]
-
-            value = parse_temp(temp)
-
-            entry = stats.get(name)
-            if entry is None:
-                stats[name] = StationStats(value)
-            else:
-                entry.update(value)
-
-    with open(path, "rb") as f:
-        f.seek(start)
-        remaining = end - start
-        tail = b""
-        while remaining > 0:
-            data = f.read(min(BLOCK_SIZE, remaining))
-            if not data:
-                break
-            remaining -= len(data)
-            lines = (tail + data).split(b"\n")
-            tail = lines.pop()
-            handle(lines)
-        if tail:
-            handle([tail])
-    return stats
+def round_half_up(value: float) -> float:
+    """Округление до десятых по правилу 'половина вверх'."""
+    return float(
+        Decimal(str(value)).quantize(
+            Decimal("0.1"),
+            rounding=ROUND_HALF_UP
+        )
+    )
 
 
-def split_file(path: str, size: int, parts: int) -> list[tuple[str, int, int]]:
-    """Делит файл на участки, границы которых совпадают с началом строк."""
-    offsets = [0]
-    with open(path, "rb") as f:
-        for i in range(1, parts):
-            f.seek(size * i // parts)
-            f.readline()
-            offsets.append(min(f.tell(), size))
-    offsets.append(size)
+def process_measurements(
+    file_path: str
+) -> Dict[str, Tuple[float, float, float, int]]:
+    """
+    Читает файл построчно и агрегирует данные по станциям.
 
-    return [
-        (path, offsets[i], offsets[i + 1])
-        for i in range(parts)
-        if offsets[i] < offsets[i + 1]
-    ]
+    Возвращает словарь:
+    {
+        станция: (min_temp, max_temp, sum_temp, count)
+    }
+    """
 
-
-def merge(total: Stats, part: Stats) -> None:
-    for name, p in part.items():
-        t = total.get(name)
-        if t is None:
-            total[name] = p
-        else:
-            t.merge(p)
-
-
-def solve(path: str) -> str:
-    size = os.path.getsize(path)
-    workers = cpu_count() or 1
-    total: Stats = {}
-
-    if size < MIN_PARALLEL_SIZE or workers == 1:
-        total = process_chunk((path, 0, size))
-    else:
-        chunks = split_file(path, size, workers * 4)
-        with Pool(workers) as pool:
-            for part in pool.imap_unordered(process_chunk, chunks):
-                merge(total, part)
-
-    named = {name.decode("utf-8"): s for name, s in total.items()}
-    lines = []
-    for name in sorted(named):
-        lines.append(f"{name};{named[name]!r}")
-    return "\n".join(lines) + "\n" if lines else ""
-
-def parse_temp(temp: bytes) -> int:
-    neg = temp[0] == 45  # '-'
-    start = 1 if neg else 0
-    whole = 0
-    for i in range(start, len(temp) - 2):
-        whole = whole * 10 + (temp[i] - 48)
-    frac = temp[-1] - 48
-    val = whole * 10 + frac
-    return -val if neg else val
-
-def main() -> int:
-    if len(sys.argv) != 2:
-        print("Использование: python main.py <путь к файлу>", file=sys.stderr)
-        return 2
-
-    path = sys.argv[1]
-    if not os.path.isfile(path):
-        print(f"Ошибка: файл не найден: {path}", file=sys.stderr)
-        return 1
+    stations: Dict[str, Tuple[float, float, float, int]] = {}
 
     try:
-        result = solve(path)
-    except (OSError, ValueError) as e:
-        print(f"Ошибка при обработке файла: {e}", file=sys.stderr)
-        return 1
+        with open(file_path, "r", encoding="utf-8") as file:
+            for line in file:
+                line = line.rstrip("\n")
 
-    sys.stdout.buffer.write(result.encode("utf-8"))
-    sys.stdout.buffer.flush()
-    return 0
+                if not line:
+                    continue
+
+                station, temp_str = line.split(";", 1)
+                temp = float(temp_str)
+
+                if station not in stations:
+                    stations[station] = (
+                        temp,
+                        temp,
+                        temp,
+                        1
+                    )
+                else:
+                    min_t, max_t, sum_t, count = stations[station]
+
+                    stations[station] = (
+                        temp if temp < min_t else min_t,
+                        temp if temp > max_t else max_t,
+                        sum_t + temp,
+                        count + 1
+                    )
+
+    except FileNotFoundError:
+        sys.stderr.write(
+            f"Ошибка: файл '{file_path}' не найден.\n"
+        )
+        sys.exit(1)
+
+    return stations
+
+
+def print_results(
+    stations: Dict[str, Tuple[float, float, float, int]]
+) -> None:
+    """
+    Выводит результаты в формате:
+    <станция>;<min>;<mean>;<max>
+    """
+
+    for station in sorted(stations):
+        min_t, max_t, sum_t, count = stations[station]
+
+        mean_t = (
+            round_half_up(sum_t / count)
+            if count > 0
+            else round_half_up(sum_t)
+        )
+
+        print(
+            f"{station};{min_t:.1f};{mean_t};{max_t:.1f}"
+        )
+
+
+def main() -> None:
+    """Точка входа программы."""
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+
+    if len(sys.argv) < 2:
+        sys.stderr.write(
+            "Ошибка: не указан путь к файлу.\n"
+        )
+        sys.stderr.write(
+            "Использование: python main.py <путь_к_файлу>\n"
+        )
+        sys.exit(1)
+
+    file_path = sys.argv[1]
+
+    stations = process_measurements(file_path)
+    print_results(stations)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
