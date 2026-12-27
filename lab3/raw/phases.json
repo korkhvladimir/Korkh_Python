@@ -1,0 +1,9 @@
+{
+  "data": "measurements_10m.txt",
+  "read_s": 0.902173,
+  "parse_s": 0.787596,
+  "aggregate_s": 6.078008,
+  "write_s": 0.000654,
+  "total_s": 6.916554,
+  "stations": 418
+}
