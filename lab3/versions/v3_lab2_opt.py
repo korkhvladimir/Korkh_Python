@@ -19,11 +19,9 @@ def process_chunk(args: tuple[str, int, int]) -> Stats:
         for line in lines:
             if not line:
                 continue
-            idx = line.find(b';')
-            if idx == -1:
+            name, sep, temp = line.partition(b';')
+            if not sep:
                 continue
-            name = line[:idx]
-            temp = line[idx + 1:]
 
             value = parse_temp(temp)
 
