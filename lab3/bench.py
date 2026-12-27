@@ -8,10 +8,8 @@
 from __future__ import annotations
 
 import argparse
-import importlib
 import io
 import json
-import os
 import platform
 import random
 import statistics
@@ -60,15 +58,24 @@ def machine_info() -> dict:
 
 
 def run_version(version_path: Path, data_path: Path, timeout: int = 3600) -> dict:
-    """Однократный запуск версии в подпроцессе с замером метрик."""
+    """Однократный запуск версии в подпроцессе с замером метрик.
+
+    stdout/stderr перенаправлены в DEVNULL, чтобы избежать deadlock
+    при заполнении буфера пайпа (дочерний процесс пишет много строк).
+    """
     command = [sys.executable, str(version_path), str(data_path)]
     process = subprocess.Popen(
-        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(ROOT),
+        command,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        cwd=str(ROOT),
     )
+
     wall_started = time.perf_counter()
     peak_rss = 0
     user_cpu = 0.0
     sys_cpu = 0.0
+
     try:
         proc = psutil.Process(process.pid)
     except psutil.NoSuchProcess:
@@ -90,7 +97,6 @@ def run_version(version_path: Path, data_path: Path, timeout: int = 3600) -> dic
             break
         time.sleep(0.005)
 
-    stdout, stderr = process.communicate()
     wall_elapsed = time.perf_counter() - wall_started
     cpu_total = user_cpu + sys_cpu
     avg_cpu_percent = (cpu_total / wall_elapsed * 100.0) if wall_elapsed > 0 else 0.0
@@ -103,8 +109,8 @@ def run_version(version_path: Path, data_path: Path, timeout: int = 3600) -> dic
         "cpu_s": round(cpu_total, 6),
         "avg_cpu_percent": round(avg_cpu_percent, 2),
         "peak_rss_mb": round(peak_rss / 1024 ** 2, 2),
-        "stdout_bytes": len(stdout),
-        "stderr": stderr.decode("utf-8", "replace")[:400],
+        "stdout_bytes": 0,
+        "stderr": "",
     }
 
 
@@ -123,6 +129,7 @@ def benchmark_version(name: str, data_path: Path, runs: int) -> dict:
     """Выполнить несколько запусков версии и агрегировать метрики."""
     version_path = ROOT / VERSIONS[name]
     samples = [run_version(version_path, data_path) for _ in range(runs)]
+
     walls = [s["wall_s"] for s in samples]
     cpus = [s["cpu_s"] for s in samples]
     syss = [s["sys_cpu_s"] for s in samples]
@@ -150,6 +157,7 @@ def benchmark_version(name: str, data_path: Path, runs: int) -> dict:
             statistics.median([s["avg_cpu_percent"] for s in samples]), 2
         ),
     }
+
 
 def benchmark_phases(data_path: Path) -> dict:
     """Профилирование фаз: чтение, разбор, агрегация, вывод."""
@@ -259,8 +267,7 @@ def benchmark_profile(data_path: Path) -> dict:
             profiler.enable()
             code = compile(source, str(version_path), "exec")
             try:
-                run_code = __builtins__["exec"] if isinstance(__builtins__, dict) else __builtins__.exec
-                run_code(code, namespace)
+                exec(code, namespace)
             except SystemExit:
                 pass
             finally:
