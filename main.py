@@ -10,18 +10,6 @@ MIN_PARALLEL_SIZE = 4 * 1024 * 1024
 Stats = dict[bytes, StationStats]
 
 
-def parse_temp(temp: bytes) -> int:
-    """Ручной парсинг температуры b'12.3' / b'-3.4' -> целое число десятых."""
-    neg = temp[0] == 45  # '-'
-    start = 1 if neg else 0
-    whole = 0
-    for i in range(start, len(temp) - 2):
-        whole = whole * 10 + (temp[i] - 48)
-    frac = temp[-1] - 48
-    val = whole * 10 + frac
-    return -val if neg else val
-
-
 def process_chunk(args: tuple[str, int, int]) -> Stats:
     """Обрабатывает участок файла [start, end), начинающийся с начала строки."""
     path, start, end = args
@@ -31,7 +19,6 @@ def process_chunk(args: tuple[str, int, int]) -> Stats:
         for line in lines:
             if not line:
                 continue
-
             idx = line.find(b';')
             if idx == -1:
                 continue
@@ -108,6 +95,20 @@ def solve(path: str) -> str:
         lines.append(f"{name};{named[name]!r}")
     return "\n".join(lines) + "\n" if lines else ""
 
+def parse_temp(temp: bytes) -> int:
+    # Отбрасываем перевод строки/пробелы в конце, чтобы CRLF не попадал в разбор.
+    temp = temp.strip()
+    neg = temp[0] == 45  # '-'
+    start = 1 if neg else 0
+    dot = temp.find(b".", start)
+    if dot == -1:
+        dot = len(temp)
+    whole = 0
+    for i in range(start, dot):
+        whole = whole * 10 + (temp[i] - 48)
+    frac = temp[dot + 1] - 48 if dot < len(temp) else 0
+    val = whole * 10 + frac
+    return -val if neg else val
 
 def main() -> int:
     if len(sys.argv) != 2:
