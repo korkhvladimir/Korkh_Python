@@ -1,0 +1,40 @@
+{
+  "version": "v4_lab2_final",
+  "data": "measurements_1m.txt",
+  "runs": 2,
+  "samples": [
+    {
+      "returncode": 0,
+      "wall_s": 1.579292,
+      "user_cpu_s": 0.015625,
+      "sys_cpu_s": 0.0,
+      "cpu_s": 0.015625,
+      "avg_cpu_percent": 0.99,
+      "peak_rss_mb": 5.02,
+      "stdout_bytes": 0,
+      "stderr": ""
+    },
+    {
+      "returncode": 0,
+      "wall_s": 1.323966,
+      "user_cpu_s": 0.0,
+      "sys_cpu_s": 0.0,
+      "cpu_s": 0.0,
+      "avg_cpu_percent": 0.0,
+      "peak_rss_mb": 5.03,
+      "stdout_bytes": 0,
+      "stderr": ""
+    }
+  ],
+  "wall_median_s": 1.451629,
+  "wall_min_s": 1.323966,
+  "wall_max_s": 1.579292,
+  "wall_iqr_s": 0.127663,
+  "wall_cv": 0.0879,
+  "cpu_median_s": 0.007812,
+  "sys_median_s": 0.0,
+  "mem_median_mb": 5.03,
+  "avg_cpu_median_percent": 0.49,
+  "rows": 1000000,
+  "size": "1m"
+}

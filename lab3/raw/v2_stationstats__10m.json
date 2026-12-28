@@ -1,0 +1,40 @@
+{
+  "version": "v2_stationstats",
+  "data": "measurements_10m.txt",
+  "runs": 2,
+  "samples": [
+    {
+      "returncode": 0,
+      "wall_s": 3.583762,
+      "user_cpu_s": 0.015625,
+      "sys_cpu_s": 0.0,
+      "cpu_s": 0.015625,
+      "avg_cpu_percent": 0.44,
+      "peak_rss_mb": 5.03,
+      "stdout_bytes": 0,
+      "stderr": ""
+    },
+    {
+      "returncode": 0,
+      "wall_s": 3.07999,
+      "user_cpu_s": 0.03125,
+      "sys_cpu_s": 0.0,
+      "cpu_s": 0.03125,
+      "avg_cpu_percent": 1.01,
+      "peak_rss_mb": 5.03,
+      "stdout_bytes": 0,
+      "stderr": ""
+    }
+  ],
+  "wall_median_s": 3.331876,
+  "wall_min_s": 3.07999,
+  "wall_max_s": 3.583762,
+  "wall_iqr_s": 0.251886,
+  "wall_cv": 0.0756,
+  "cpu_median_s": 0.023438,
+  "sys_median_s": 0.0,
+  "mem_median_mb": 5.03,
+  "avg_cpu_median_percent": 0.72,
+  "rows": 10000000,
+  "size": "10m"
+}

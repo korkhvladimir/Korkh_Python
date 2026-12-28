@@ -1,0 +1,11 @@
+{
+  "system": "Windows",
+  "release": "11",
+  "processor": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD",
+  "machine": "AMD64",
+  "python": "3.13.0",
+  "cpu_logical": 12,
+  "cpu_physical": 6,
+  "freq_max_mhz": 4301.0,
+  "ram_total_gb": 13.79
+}
