@@ -96,12 +96,17 @@ def solve(path: str) -> str:
     return "\n".join(lines) + "\n" if lines else ""
 
 def parse_temp(temp: bytes) -> int:
+    # Отбрасываем перевод строки/пробелы в конце, чтобы CRLF не попадал в разбор.
+    temp = temp.strip()
     neg = temp[0] == 45  # '-'
     start = 1 if neg else 0
+    dot = temp.find(b".", start)
+    if dot == -1:
+        dot = len(temp)
     whole = 0
-    for i in range(start, len(temp) - 2):
+    for i in range(start, dot):
         whole = whole * 10 + (temp[i] - 48)
-    frac = temp[-1] - 48
+    frac = temp[dot + 1] - 48 if dot < len(temp) else 0
     val = whole * 10 + frac
     return -val if neg else val
 
