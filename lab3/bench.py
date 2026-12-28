@@ -286,103 +286,31 @@ def microbenchmark_classes() -> dict:
     results = {}
 
     results["dict_list"] = timeit.timeit(
-        """
-d = {}
-for i, v in enumerate(VALUES):
-    k = "s%d" % (i % 50)
-    e = d.get(k)
-    if e is None:
-        d[k] = [v, v, 1, v]
-    else:
-        if v > e[1]: e[1] = v
-        if v < e[0]: e[0] = v
-        e[2] += 1
-        e[3] += v
-""",
+        
         setup=setup,
         number=number,
     )
 
     results["class_plain"] = timeit.timeit(
-        """
-class S:
-    def __init__(self, v):
-        self.min = v; self.max = v; self.count = 1; self.total = v
-    def update(self, v):
-        if v < self.min: self.min = v
-        if v > self.max: self.max = v
-        self.count += 1; self.total += v
-d = {}
-for i, v in enumerate(VALUES):
-    k = "s%d" % (i % 50)
-    e = d.get(k)
-    if e is None:
-        d[k] = S(v)
-    else:
-        e.update(v)
-""",
+     
         setup=setup,
         number=number,
     )
 
     results["class_slots"] = timeit.timeit(
-        """
-class S:
-    __slots__ = ("min", "max", "count", "total")
-    def __init__(self, v):
-        self.min = v; self.max = v; self.count = 1; self.total = v
-    def update(self, v):
-        if v < self.min: self.min = v
-        if v > self.max: self.max = v
-        self.count += 1; self.total += v
-d = {}
-for i, v in enumerate(VALUES):
-    k = "s%d" % (i % 50)
-    e = d.get(k)
-    if e is None:
-        d[k] = S(v)
-    else:
-        e.update(v)
-""",
+        
         setup=setup,
         number=number,
     )
 
     results["dataclass"] = timeit.timeit(
-        """
-from dataclasses import dataclass
-@dataclass
-class S:
-    min: float; max: float; count: int; total: float
-    def update(self, v):
-        if v < self.min: self.min = v
-        if v > self.max: self.max = v
-        self.count += 1; self.total += v
-d = {}
-for i, v in enumerate(VALUES):
-    k = "s%d" % (i % 50)
-    e = d.get(k)
-    if e is None:
-        d[k] = S(v, v, 1, v)
-    else:
-        e.update(v)
-""",
+      
         setup=setup,
         number=number,
     )
 
     results["dict_tuple"] = timeit.timeit(
-        """
-d = {}
-for i, v in enumerate(VALUES):
-    k = "s%d" % (i % 50)
-    e = d.get(k)
-    if e is None:
-        d[k] = (v, v, 1, v)
-    else:
-        mn, mx, c, t = e
-        d[k] = (v if v < mn else mn, v if v > mx else mx, c + 1, t + v)
-""",
+       
         setup=setup,
         number=number,
     )

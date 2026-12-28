@@ -1,11 +1,9 @@
 import os
 import sys
-from multiprocessing import Pool, cpu_count
 
 from stats import StationStats
 
 BLOCK_SIZE = 8 * 1024 * 1024
-MIN_PARALLEL_SIZE = 4 * 1024 * 1024
 
 Stats = dict[bytes, StationStats]
 
@@ -23,7 +21,7 @@ def parse_temp(temp: bytes) -> int:
 
 
 def process_chunk(args: tuple[str, int, int]) -> Stats:
-    """Обрабатывает участок файла [start, end), начинающийся с начала строки."""
+    """Обрабатывает участок файла [start, end), начиная с начала строки."""
     path, start, end = args
     stats: Stats = {}
 
@@ -63,44 +61,9 @@ def process_chunk(args: tuple[str, int, int]) -> Stats:
     return stats
 
 
-def split_file(path: str, size: int, parts: int) -> list[tuple[str, int, int]]:
-    """Делит файл на участки, границы которых совпадают с началом строк."""
-    offsets = [0]
-    with open(path, "rb") as f:
-        for i in range(1, parts):
-            f.seek(size * i // parts)
-            f.readline()
-            offsets.append(min(f.tell(), size))
-    offsets.append(size)
-
-    return [
-        (path, offsets[i], offsets[i + 1])
-        for i in range(parts)
-        if offsets[i] < offsets[i + 1]
-    ]
-
-
-def merge(total: Stats, part: Stats) -> None:
-    for name, p in part.items():
-        t = total.get(name)
-        if t is None:
-            total[name] = p
-        else:
-            t.merge(p)
-
-
 def solve(path: str) -> str:
     size = os.path.getsize(path)
-    workers = cpu_count() or 1
-    total: Stats = {}
-
-    if size < MIN_PARALLEL_SIZE or workers == 1:
-        total = process_chunk((path, 0, size))
-    else:
-        chunks = split_file(path, size, workers * 4)
-        with Pool(workers) as pool:
-            for part in pool.imap_unordered(process_chunk, chunks):
-                merge(total, part)
+    total: Stats = process_chunk((path, 0, size))
 
     named = {name.decode("utf-8"): s for name, s in total.items()}
     lines = []
