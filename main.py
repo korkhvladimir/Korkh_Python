@@ -1,10 +1,9 @@
 import sys
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Dict, Tuple
 
 
 def round_half_up(value: float) -> float:
-    """Округление до десятых по правилу 'половина вверх'."""
+   
     return float(
         Decimal(str(value)).quantize(
             Decimal("0.1"),
@@ -15,17 +14,9 @@ def round_half_up(value: float) -> float:
 
 def process_measurements(
     file_path: str
-) -> Dict[str, Tuple[float, float, float, int]]:
-    """
-    Читает файл построчно и агрегирует данные по станциям.
-
-    Возвращает словарь:
-    {
-        станция: (min_temp, max_temp, sum_temp, count)
-    }
-    """
-
-    stations: Dict[str, Tuple[float, float, float, int]] = {}
+) -> dict[str, tuple[float, float, float, int]]:
+    
+    stations: dict[str, tuple[float, float, float, int]] = {}
 
     try:
         with open(file_path, "r", encoding="utf-8") as file:
@@ -65,12 +56,8 @@ def process_measurements(
 
 
 def print_results(
-    stations: Dict[str, Tuple[float, float, float, int]]
+    stations: dict[str, tuple[float, float, float, int]]
 ) -> None:
-    """
-    Выводит результаты в формате:
-    <станция>;<min>;<mean>;<max>
-    """
 
     for station in sorted(stations):
         min_t, max_t, sum_t, count = stations[station]
@@ -87,8 +74,7 @@ def print_results(
 
 
 def main() -> None:
-    """Точка входа программы."""
-
+   
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
